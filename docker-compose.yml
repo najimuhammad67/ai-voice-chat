@@ -1,0 +1,25 @@
+# ================= ai-voice-chat (mode produksi) =================
+# 1 container: Django + gunicorn + WhiteNoise (menyajikan CSS/JS)
+#
+#   cp .env.example .env      # lalu isi API key Groq
+#   docker compose up -d --build
+#   buka http://localhost:8000
+services:
+  app:
+    build: .
+    container_name: ai-voice-chat-app
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false      # tanpa .env pun bisa jalan (key kosong -> /health memberi tahu)
+    environment:
+      - DEBUG=false
+      - ALLOWED_HOSTS=localhost,127.0.0.1
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s

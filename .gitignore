@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Rahasia & data lokal
+.env
+db.sqlite3
+
+# Hasil build
+staticfiles/
+
+# Sistem
+.DS_Store
+Thumbs.db

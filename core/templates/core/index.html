@@ -1,0 +1,163 @@
+{% extends "core/base.html" %}
+
+{% block content %}
+
+<!-- ==================== Navigasi 3 skill (segmented control) ==================== -->
+<nav class="tabbar" aria-label="Pilih skill">
+  <button class="tab is-active" data-tab="chat" type="button">
+    <svg class="icon"><use href="#i-chat"/></svg>
+    <span class="tab-label">Chatbot</span>
+    <span class="tab-index">01</span>
+  </button>
+  <button class="tab" data-tab="transcribe" type="button">
+    <svg class="icon"><use href="#i-mic"/></svg>
+    <span class="tab-label">Audio→Teks</span>
+    <span class="tab-index">02</span>
+  </button>
+  <button class="tab" data-tab="tts" type="button">
+    <svg class="icon"><use href="#i-wave"/></svg>
+    <span class="tab-label">Teks→Suara</span>
+    <span class="tab-index">03</span>
+  </button>
+</nav>
+
+<!-- ==================== PANEL 01 — CHATBOT (LLM) ==================== -->
+<section id="panel-chat" class="panel is-active">
+  <div class="chat-workspace">
+
+    <!-- Stream percakapan — kolom tengah ala Gemini -->
+    <div id="chat-messages" class="chat-messages" aria-live="polite">
+      <div class="chat-empty" id="chat-empty">
+        <p class="empty-title">Halo! Ada yang bisa saya bantu?</p>
+        <p class="empty-sub">Mulai dari salah satu ide ini, atau ketik pertanyaanmu sendiri:</p>
+        <div class="starter-list">
+          <button class="starter" type="button">Jelaskan konsep cloud computing seperti saya masih semester 1.</button>
+          <button class="starter" type="button">Buat 5 ide proyek mini untuk tugas kuliah pemrograman web.</button>
+          <button class="starter" type="button">Ringkas apa itu REST API dengan contoh sederhana.</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Composer pil melayang -->
+    <div class="composer-dock">
+      <form id="chat-form" class="composer" autocomplete="off">
+        <button id="chat-clear" type="button" class="composer-side" title="Hapus percakapan" aria-label="Hapus percakapan">
+          <svg class="icon"><use href="#i-trash"/></svg>
+        </button>
+        <textarea id="chat-input" rows="1" maxlength="4000" placeholder="Tanya ai-voice-chat…"
+          aria-label="Pesan chat"></textarea>
+        <button id="chat-send" type="submit" class="composer-send" title="Kirim" aria-label="Kirim">
+          <svg class="icon"><use href="#i-arrow-up"/></svg>
+        </button>
+        <button id="chat-stop" type="button" class="composer-send stop is-hidden" title="Berhenti" aria-label="Berhenti">
+          <svg class="icon"><use href="#i-square"/></svg>
+        </button>
+      </form>
+      <p class="composer-note">AI bisa saja keliru — periksa informasi penting.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== PANEL 02 — AUDIO → TEKS ==================== -->
+<section id="panel-transcribe" class="panel" hidden>
+  <form id="transcribe-form" class="tool-surface">
+
+    <header class="tool-head">
+      <h2 class="tool-title">Audio → Teks</h2>
+      <p class="tool-sub">Upload rekaman → otomatis ditranskripsi (Groq Whisper).</p>
+    </header>
+
+    <!-- Dropzone -->
+    <div id="dropzone" class="dropzone">
+      <input id="file-input" type="file" name="file" accept="audio/*,video/mp4,video/webm" hidden required>
+      <svg class="icon dropzone-icon"><use href="#i-upload"/></svg>
+      <p class="dropzone-text">DROP FILE</p>
+      <p class="dropzone-sub">
+        MP3 · M4A · WAV · MP4 · WebM — maks <span id="max-mb">24</span> MB
+        · atau <button id="browse-btn" type="button" class="linklike">BROWSE</button>
+      </p>
+    </div>
+    <p id="file-info" class="file-info" aria-live="polite"></p>
+
+    <div class="field-row">
+      <label class="field">
+        <span class="field-label">LANG</span>
+        <select id="transcribe-lang" name="bahasa">
+          <option value="">auto-detect</option>
+          <option value="id">Indonesia</option>
+          <option value="en">English</option>
+        </select>
+        <svg class="icon field-chevron"><use href="#i-arrow"/></svg>
+      </label>
+    </div>
+
+    <button id="transcribe-submit" type="submit" class="btn-primary">
+      <svg class="icon"><use href="#i-wave"/></svg>
+      Transkrip
+    </button>
+
+    <div id="transcribe-result" class="result-block" hidden>
+      <div class="result-meta" id="transcribe-meta"></div>
+      <div class="result-panel">
+        <p id="transcribe-text" class="result-text"></p>
+      </div>
+      <div class="result-actions">
+        <button type="button" class="btn-ghost" id="copy-transcript">
+          <svg class="icon"><use href="#i-copy"/></svg> Salin
+        </button>
+        <button type="button" class="btn-ghost" id="download-transcript">
+          <svg class="icon"><use href="#i-download"/></svg> Unduh .txt
+        </button>
+      </div>
+    </div>
+  </form>
+</section>
+
+<!-- ==================== PANEL 03 — TEKS → SUARA ==================== -->
+<section id="panel-tts" class="panel" hidden>
+  <form id="tts-form" class="tool-surface">
+
+    <header class="tool-head">
+      <h2 class="tool-title">Teks → Suara</h2>
+      <p class="tool-sub">Tulis teks → jadi MP3 natural (edge-tts, gratis tanpa API key).</p>
+    </header>
+
+    <label class="field field-block">
+      <span class="field-label">TEXT</span>
+      <textarea id="tts-text" name="text" rows="5" maxlength="2000"
+        placeholder="Tulis kalimat yang ingin diucapkan…" required></textarea>
+      <span class="char-count"><span id="tts-count">0</span>/2000</span>
+    </label>
+
+    <div class="field-row">
+      <label class="field">
+        <span class="field-label">VOICE</span>
+        <select id="tts-voice" name="voice">
+          <option value="id-ID-GadisNeural">Gadis · Indonesia · Wanita</option>
+          <option value="id-ID-ArdiNeural">Ardi · Indonesia · Pria</option>
+          <option value="id-ID-Neural2-HD">Neural2 HD · Indonesia</option>
+          <option value="en-US-AriaNeural">Aria · English · Female</option>
+          <option value="en-US-GuyNeural">Guy · English · Male</option>
+        </select>
+        <svg class="icon field-chevron"><use href="#i-arrow"/></svg>
+      </label>
+    </div>
+
+    <button id="tts-submit" type="submit" class="btn-primary">
+      <svg class="icon"><use href="#i-wave"/></svg>
+      Generate Audio
+    </button>
+
+    <div id="tts-result" class="result-block" hidden>
+      <p class="mono-label">OUTPUT · MP3</p>
+      <div class="audio-card">
+        <audio id="tts-audio" controls></audio>
+        <a id="tts-download" class="btn-ghost" download="hasil-tts.mp3">
+          <svg class="icon"><use href="#i-download"/></svg> Unduh
+        </a>
+      </div>
+    </div>
+  </form>
+</section>
+
+{% endblock %}
