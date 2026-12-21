@@ -7,6 +7,7 @@
 services:
   app:
     build: .
+    image: najmuhammad67/ai-voice-chat:latest
     container_name: ai-voice-chat-app
     ports:
       - "8000:8000"
